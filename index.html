@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bosch - Hitachi - Vlogis(Coimbatore) | Serial Scanner</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#1a73e8">
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    :root {
+      --primary: #1a73e8;
+      --primary-dark: #0d47a1;
+      --success: #00a152;
+      --success-light: #e8f5e9;
+      --warn: #e65100;
+      --warn-bg: #fff3e0;
+      --danger: #d32f2f;
+      --bg: #eef2f6;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #dbe4ee;
+      --radius: 14px;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      margin: 0; padding: 0; background: var(--bg); color: var(--text);
+      min-height: 100vh; display: flex; flex-direction: column;
+    }
+
+    .brand-header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #1d4ed8 100%);
+      color: #fff; padding: 14px 18px; text-align: center;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.25);
+      position: sticky; top: 0; z-index: 100;
+      animation: slideDown 0.45s ease-out;
+    }
+    .brand-header h1 {
+      margin: 0; font-size: 1.15rem; font-weight: 800;
+      letter-spacing: 0.4px; display: flex; align-items: center;
+      justify-content: center; gap: 8px; flex-wrap: wrap;
+    }
+    .brand-header .sub {
+      font-size: 0.72rem; opacity: 0.85; margin-top: 3px;
+      letter-spacing: 1px; text-transform: uppercase;
+    }
+    .brand-dot {
+      width: 9px; height: 9px; border-radius: 50%; background: #4ade80;
+      box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.7);
+      animation: pulseDot 1.8s infinite; display: inline-block;
+    }
+
+    .container { width: 100%; max-width: 960px; margin: 0 auto; padding: 1rem; flex: 1; }
+
+    .setup-card {
+      background: var(--card); border-radius: var(--radius); padding: 1.2rem;
+      box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 1rem;
+      animation: fadeUp 0.4s ease-out;
+    }
+    .setup-card label {
+      display: block; font-size: 0.9rem; font-weight: 700; color: var(--muted);
+      margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .setup-card input {
+      width: 100%; padding: 13px 14px; font-size: 1.05rem; font-weight: 700;
+      border: 2px solid var(--border); border-radius: 10px; outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s; background: #f8fafc;
+    }
+    .setup-card input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(26, 115, 232, 0.15); background: #fff;
+    }
+
+    .btn {
+      width: 100%; padding: 13px 16px; border: none; border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.2s ease, opacity 0.2s;
+      box-shadow: 0 4px 12px rgba(26, 115, 232, 0.3);
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
+    .btn-save {
+      background: linear-gradient(135deg, #00a152, #007c3e);
+      box-shadow: 0 4px 14px rgba(0, 161, 82, 0.35); margin-top: 10px;
+    }
+    .btn-reset {
+      background: linear-gradient(135deg, #475569, #334155);
+      box-shadow: 0 4px 12px rgba(51, 65, 85, 0.25); margin-top: 8px;
+    }
+
+    .scanner-layout { display: flex; gap: 1rem; align-items: flex-start; animation: fadeUp 0.35s ease-out; }
+    .camera-area { flex: 1; min-width: 0; }
+    #reader {
+      width: 100%; background: #0b1120; border-radius: var(--radius);
+      overflow: hidden; border: 2px solid #1e293b; box-shadow: var(--shadow);
+      min-height: 280px; position: relative;
+    }
+    #reader video {
+      width: 100% !important;
+      height: auto !important;
+      display: block;
+    }
+    #reader.stopped {
+      min-height: 76px; height: 76px; display: flex; align-items: center;
+      justify-content: center; color: #4ade80; font-weight: 800;
+      font-size: 1.05rem; background: #0f172a; border-color: #00a152;
+    }
+
+    /* Scan guide line */
+    .scan-line {
+      position: absolute;
+      left: 5%; right: 5%;
+      height: 3px;
+      background: #4ade80;
+      box-shadow: 0 0 12px #4ade80;
+      top: 50%;
+      animation: scanMove 1.6s ease-in-out infinite alternate;
+      pointer-events: none;
+      border-radius: 2px;
+    }
+    @keyframes scanMove {
+      from { top: 30%; }
+      to   { top: 70%; }
+    }
+
+    .manual-row {
+      display: flex; gap: 6px; margin-top: 8px;
+    }
+    .manual-row input {
+      flex: 1; padding: 10px; border: 2px solid var(--border);
+      border-radius: 8px; font-size: 0.92rem; font-weight: 700;
+    }
+    .manual-row button {
+      padding: 10px 14px; border: none; border-radius: 8px;
+      background: #334155; color: #fff; font-weight: 800; cursor: pointer;
+    }
+
+    .side-frame {
+      flex: 1; min-width: 0; background: var(--card); border-radius: var(--radius);
+      padding: 1rem; border: 1px solid var(--border); box-shadow: var(--shadow);
+      display: flex; flex-direction: column;
+    }
+    .sheet-total {
+      background: var(--warn-bg); border: 1px solid #ffcc80; border-radius: 10px;
+      padding: 0.75rem 0.9rem; margin-bottom: 0.75rem; font-size: 0.95rem;
+      font-weight: 800; color: var(--warn); display: flex;
+      justify-content: space-between; align-items: center;
+    }
+    .sheet-total span#sheetQty {
+      font-size: 1.35rem; font-weight: 900; background: #fff;
+      padding: 2px 10px; border-radius: 8px; border: 1px solid #ffcc80;
+      min-width: 44px; text-align: center;
+    }
+
+    .summary {
+      background: #eef4ff; border: 1px solid #c9dcff; border-radius: 10px;
+      padding: 0.8rem 0.9rem; margin-bottom: 0.8rem; font-size: 0.92rem;
+    }
+    .summary .row { display: flex; justify-content: space-between; padding: 3px 0; font-weight: 600; }
+    .summary .big { font-size: 1.25rem; font-weight: 900; color: var(--primary); }
+
+    .counter {
+      font-weight: 800; margin-bottom: 8px; color: var(--primary);
+      font-size: 1.05rem; display: flex; align-items: center; gap: 6px;
+    }
+    .scan-list-wrap { max-height: 34vh; overflow-y: auto; margin-bottom: 10px; }
+    .item {
+      padding: 9px 10px; border-bottom: 1px solid #eef2f6; font-size: 0.92rem;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: #fff; border-radius: 8px; margin-bottom: 5px;
+      animation: slideInLeft 0.28s ease-out; border-left: 4px solid var(--primary);
+    }
+    .item .code-text { font-weight: 700; word-break: break-all; }
+    .pending { color: var(--warn); font-weight: 700; font-size: 0.85rem; }
+    .ok { color: var(--success); font-weight: 800; font-size: 0.85rem; }
+    .err { color: var(--danger); font-weight: 800; font-size: 0.85rem; }
+
+    .target-reached {
+      background: var(--success-light); border: 2px solid var(--success);
+      color: #1b5e20; padding: 0.85rem; border-radius: 12px; text-align: center;
+      font-weight: 800; font-size: 1rem; margin-top: 8px;
+      animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #status {
+      margin-top: 12px; padding: 10px 14px; border-radius: 10px;
+      background: #fff; border: 1px solid var(--border); font-size: 0.9rem;
+      font-weight: 600; color: #334155; word-break: break-word;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    #status:empty { display: none; }
+
+    .data-section {
+      margin-top: 1.25rem; background: var(--card); border-radius: var(--radius);
+      border: 1px solid var(--border); box-shadow: var(--shadow);
+      padding: 1rem; animation: fadeUp 0.4s ease-out;
+    }
+    .data-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 0.8rem; flex-wrap: wrap; gap: 8px;
+    }
+    .data-header h2 {
+      margin: 0; font-size: 1.05rem; font-weight: 800; color: #0f172a;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .row-badge {
+      background: #eef4ff; color: var(--primary); font-size: 0.8rem;
+      font-weight: 800; padding: 4px 10px; border-radius: 999px;
+      border: 1px solid #c9dcff;
+    }
+
+    .filter-bar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 0.8rem; }
+    .filter-input-wrap { position: relative; display: flex; align-items: center; }
+    .filter-input-wrap input {
+      width: 100%; padding: 11px 14px 11px 38px; font-size: 0.95rem;
+      border: 2px solid var(--border); border-radius: 10px; outline: none;
+      background: #f8fafc; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .filter-input-wrap input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(26, 115, 232, 0.15); background: #fff;
+    }
+    .filter-icon {
+      position: absolute; left: 12px; font-size: 1rem; color: var(--muted);
+      pointer-events: none;
+    }
+
+    .pill-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+      background: #f8fafc; font-size: 0.82rem; font-weight: 700;
+      color: #475569; cursor: pointer; transition: all 0.15s;
+    }
+    .pill.active {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+      box-shadow: 0 2px 8px rgba(26, 115, 232, 0.3);
+    }
+
+    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+    table.sheet-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; min-width: 620px; }
+    table.sheet-table thead th {
+      background: #f1f5f9; color: #0f172a; font-weight: 800;
+      text-align: left; padding: 10px 8px; border-bottom: 2px solid #cbd5e1;
+      white-space: nowrap;
+    }
+    table.sheet-table tbody td {
+      padding: 9px 8px; border-bottom: 1px solid #eef2f6;
+      vertical-align: top; word-break: break-word;
+    }
+    table.sheet-table tbody tr:nth-child(even) { background: #fafcff; }
+    table.sheet-table tbody tr:hover { background: #eef4ff; }
+
+    .loc-tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 800; }
+    .loc-indoor { background: #e0f2fe; color: #0369a1; }
+    .loc-outdoor { background: #fef3c7; color: #b45309; }
+    .loc-empty { color: #94a3b8; }
+
+    .empty-msg { text-align: center; padding: 1.2rem; color: var(--muted); font-weight: 600; font-size: 0.92rem; }
+
+    .summary-section {
+      margin-top: 1.25rem; background: var(--card); border-radius: var(--radius);
+      border: 1px solid var(--border); box-shadow: var(--shadow);
+      padding: 1rem; animation: fadeUp 0.4s ease-out;
+    }
+    .summary-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 0.8rem; flex-wrap: wrap; gap: 8px;
+    }
+    .summary-header h2 {
+      margin: 0; font-size: 1.05rem; font-weight: 800; color: #0f172a;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .summary-total-badge {
+      background: #e8f5e9; color: #1b5e20; font-size: 0.82rem;
+      font-weight: 800; padding: 5px 12px; border-radius: 999px;
+      border: 1px solid #a5d6a7;
+    }
+    .summary-filter-row { margin-bottom: 0.75rem; }
+    .summary-table thead th { background: #eef4ff; color: #0d47a1; }
+    .summary-table tbody tr:nth-child(even) { background: #f8fbff; }
+    .summary-table .total-row td {
+      background: #e8f5e9 !important;
+      font-weight: 900;
+      color: #1b5e20;
+      border-top: 2px solid #00a152;
+    }
+    .qty-indoor {
+      display: inline-block; background: #e0f2fe; color: #0369a1;
+      font-weight: 900; padding: 2px 10px; border-radius: 8px;
+      border: 1px solid #bae6fd;
+    }
+    .qty-outdoor {
+      display: inline-block; background: #fef3c7; color: #b45309;
+      font-weight: 900; padding: 2px 10px; border-radius: 8px;
+      border: 1px solid #fde68a;
+    }
+    .qty-total {
+      display: inline-block; background: #e8f5e9; color: #1b5e20;
+      font-weight: 900; padding: 2px 10px; border-radius: 8px;
+      border: 1px solid #a5d6a7;
+    }
+
+    .action-row {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 0.8rem;
+    }
+    .btn-action {
+      flex: 1 1 auto; padding: 10px 14px; font-size: 0.9rem;
+      border-radius: 10px; border: none; cursor: pointer; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 6px; transition: transform 0.12s ease; color: #fff;
+    }
+    .btn-print { background: linear-gradient(135deg, #6d28d9, #4c1d95); }
+    .btn-csv   { background: linear-gradient(135deg, #0ea5e9, #0369a1); }
+    .btn-xls   { background: linear-gradient(135deg, #16a34a, #166534); }
+    .btn-action:active { transform: scale(0.97); }
+
+    @media print {
+      body { background: #fff; }
+      .brand-header, .setup-card, .scanner-layout, #status,
+      .data-section, .action-row, .summary-filter-row,
+      .summary-header .summary-total-badge { display: none !important; }
+      .container { max-width: 100%; padding: 0; }
+      .summary-section { margin: 0; padding: 0; box-shadow: none; border: none; }
+      .print-title {
+        display: block !important; text-align: center;
+        margin-bottom: 12px; font-size: 1.1rem; font-weight: 900;
+      }
+      table.sheet-table { min-width: 0; font-size: 0.8rem; }
+      .summary-table thead th { background: #eee !important; color: #000; }
+      .qty-indoor, .qty-outdoor, .qty-total {
+        background: none !important; border: none !important; padding: 0 !important; color: #000 !important;
+      }
+    }
+    .print-title { display: none; }
+
+    @keyframes slideDown { from { transform: translateY(-100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes fadeUp { from { transform: translateY(12px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes slideInLeft { from { transform: translateX(-16px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes popIn { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes pulseDot {
+      0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.7); }
+      70% { box-shadow: 0 0 0 8px rgba(74, 222, 128, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+    }
+
+    @media (max-width: 650px) {
+      .brand-header h1 { font-size: 1rem; }
+      .scanner-layout { flex-direction: column; }
+      .camera-area, .side-frame { width: 100%; }
+      .scan-list-wrap { max-height: 26vh; }
+      .container { padding: 0.75rem; }
+    }
+  </style>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+  </script>
+</head>
+<body>
+
+  <header class="brand-header">
+    <h1><span class="brand-dot"></span> Bosch - Hitachi - Vlogis(Coimbatore)</h1>
+    <div class="sub">Machine Serial No Scanner & Stock Viewer</div>
+  </header>
+
+  <div class="container">
+    <div class="setup-card" id="setup">
+      <label for="targetQty">Target Qty to Scan</label>
+      <input id="targetQty" type="number" min="1" value="1" />
+      <button class="btn" id="startBtn" style="margin-top:12px;" onclick="startScan()">
+        ▶ Start Scan
+      </button>
+    </div>
+
+    <div class="scanner-layout" id="scannerLayout" style="display:none;">
+      <div class="camera-area">
+        <div id="reader"></div>
+        <div class="manual-row">
+          <input id="manualInput" type="text" placeholder="Or type Serial No manually..." />
+          <button onclick="handleManualEntry()">Add</button>
+        </div>
+      </div>
+
+      <div class="side-frame">
+        <div class="sheet-total">
+          <span style="font-size:0.92rem;">Total Qty in Sheet</span>
+          <span id="sheetQty">…</span>
+        </div>
+
+        <div class="summary">
+          <div class="row"><span>Target Qty</span><span id="sumTarget">0</span></div>
+          <div class="row"><span>Total Scanned</span><span class="big" id="sumScanned">0</span></div>
+          <div class="row"><span>Remaining</span><span id="sumRemaining">0</span></div>
+        </div>
+
+        <div class="counter" id="counter">📦 Scanned 0 / 0</div>
+        <div class="scan-list-wrap" id="scanList"></div>
+
+        <div id="targetReachedBox" class="target-reached" style="display:none;">
+          ✅ Target Qty Reached! Click below to save.
+        </div>
+
+        <button class="btn btn-save" id="saveBtn" onclick="saveToSheet()" style="display:none;">
+          💾 Save to Sheet
+        </button>
+
+        <button class="btn btn-reset" id="resetBtn" onclick="resetScan()" style="display:none;">
+          🔄 Start New Scan
+        </button>
+      </div>
+    </div>
+
+    <div id="status"></div>
+
+    <section class="summary-section" id="summarySection">
+      <div class="print-title">Bosch - Hitachi - Vlogis(Coimbatore) — Item Code Summary</div>
+
+      <div class="summary-header">
+        <h2>📦 Item Code Summary</h2>
+        <span class="summary-total-badge" id="summaryTotalQty">Total Qty: 0</span>
+      </div>
+
+      <div class="filter-bar summary-filter-row">
+        <div class="filter-input-wrap">
+          <span class="filter-icon">🔍</span>
+          <input id="summaryFilterInput" type="text"
+                 placeholder="Search Item Code or Material Description..."
+                 oninput="renderSummaryTable()" />
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button class="btn-action btn-print" onclick="printSummary()">🖨️ Print Summary</button>
+        <button class="btn-action btn-csv" onclick="downloadSummaryCSV()">⬇️ Download CSV</button>
+        <button class="btn-action btn-xls" onclick="downloadSummaryExcel()">⬇️ Download Excel</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="sheet-table summary-table" id="summaryTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Item Code</th>
+              <th>Material Description</th>
+              <th>Indoor Qty</th>
+              <th>Outdoor Qty</th>
+              <th>Total Qty</th>
+              <th>Machine Count</th>
+            </tr>
+          </thead>
+          <tbody id="summaryTableBody">
+            <tr><td colspan="7" class="empty-msg">Loading summary...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="data-section" id="dataSection">
+      <div class="data-header">
+        <h2>📊 Google Sheet Data</h2>
+        <span class="row-badge" id="filteredCount">0 rows</span>
+      </div>
+
+      <div class="filter-bar">
+        <div class="filter-input-wrap">
+          <span class="filter-icon">🔍</span>
+          <input id="filterInput" type="text"
+                 placeholder="Filter by Serial No, Item Code, Description..."
+                 oninput="renderSheetTable()" />
+        </div>
+        <div class="pill-row" id="locationPills">
+          <button class="pill active" data-loc="ALL" onclick="setLocationFilter('ALL', this)">All</button>
+          <button class="pill" data-loc="Indoor" onclick="setLocationFilter('Indoor', this)">Indoor</button>
+          <button class="pill" data-loc="Outdoor" onclick="setLocationFilter('Outdoor', this)">Outdoor</button>
+          <button class="pill" data-loc="BLANK" onclick="setLocationFilter('BLANK', this)">Unassigned</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="sheet-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Machine Serial No</th>
+              <th>Item Code</th>
+              <th>Item Description</th>
+              <th>Qty</th>
+              <th>Indoor | Outdoor</th>
+            </tr>
+          </thead>
+          <tbody id="sheetTableBody">
+            <tr><td colspan="6" class="empty-msg">Loading sheet data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyjojSn8Dsuenkk48P3r_y9_gvHP7N4ZuoE-Mtiupmeo4LMsDCS_zpO_-ETz_aj_GT2/exec';
+
+    let scanner = null;
+    let targetQty = 0;
+    let scannedCount = 0;
+    let scanning = false;
+    let scannedSet = new Set();
+    let scannedCodes = [];
+    let lastDuplicateCode = '';
+    let lastDuplicateTime = 0;
+    let savedAlready = false;
+
+    let allSheetRows = [];
+    let currentLocationFilter = 'ALL';
+    let lastSummaryList = [];
+    let lastSummaryTotals = { indoor: 0, outdoor: 0, total: 0, count: 0 };
+
+    // Native BarcodeDetector state
+    let nativeStream = null;
+    let nativeVideo = null;
+    let nativeDetector = null;
+    let nativeLoopId = null;
+    let nativeControls = null;
+
+    async function fetchJson(url, options) {
+      const resp = await fetch(url, options);
+      const text = await resp.text();
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        throw new Error('Server returned non-JSON (status ' + resp.status + '): ' + text.slice(0, 120));
+      }
+    }
+
+    function loadSheetTotal() {
+      fetchJson(APPS_SCRIPT_URL + '?action=availableQty')
+        .then(res => {
+          if (res.ok) {
+            document.getElementById('sheetQty').innerText = res.qty;
+          } else {
+            document.getElementById('sheetQty').innerText = 'err';
+            setStatus('Sheet qty error: ' + res.error);
+          }
+        })
+        .catch(err => {
+          document.getElementById('sheetQty').innerText = 'err';
+          setStatus('Qty load error: ' + err.message);
+        });
+    }
+
+    function loadSheetData() {
+      const tbody = document.getElementById('sheetTableBody');
+      tbody.innerHTML = `<tr><td colspan="6" class="empty-msg">Loading sheet data...</td></tr>`;
+
+      fetchJson(APPS_SCRIPT_URL + '?action=getSheetData')
+        .then(res => {
+          if (!res.ok) throw new Error(res.error || 'Failed to load data');
+          allSheetRows = res.rows || [];
+          renderSheetTable();
+          renderSummaryTable();
+        })
+        .catch(err => {
+          tbody.innerHTML = `<tr><td colspan="6" class="empty-msg" style="color:#d32f2f;">Error loading sheet: ${esc(err.message)}</td></tr>`;
+          document.getElementById('filteredCount').innerText = '0 rows';
+          document.getElementById('summaryTableBody').innerHTML =
+            `<tr><td colspan="7" class="empty-msg" style="color:#d32f2f;">Error loading summary</td></tr>`;
+        });
+    }
+
+    function setLocationFilter(loc, btn) {
+      currentLocationFilter = loc;
+      document.querySelectorAll('#locationPills .pill').forEach(p => p.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderSheetTable();
+      renderSummaryTable();
+    }
+
+    function renderSheetTable() {
+      const tbody = document.getElementById('sheetTableBody');
+      const query = (document.getElementById('filterInput').value || '').trim().toLowerCase();
+
+      const filtered = allSheetRows.filter(r => {
+        const loc = String(r.location || '').trim().toLowerCase();
+        if (currentLocationFilter === 'Indoor' && loc !== 'indoor') return false;
+        if (currentLocationFilter === 'Outdoor' && loc !== 'outdoor') return false;
+        if (currentLocationFilter === 'BLANK' && loc !== '') return false;
+
+        if (!query) return true;
+        const hay = [r.serial, r.itemCode, r.itemDesc, r.qty, r.location]
+          .map(x => String(x || '').toLowerCase()).join(' | ');
+        return hay.includes(query);
+      });
+
+      document.getElementById('filteredCount').innerText = `${filtered.length} of ${allSheetRows.length} rows`;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-msg">No matching rows found</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((r, i) => {
+        const locRaw = String(r.location || '').trim();
+        let locHtml = `<span class="loc-empty">—</span>`;
+        if (locRaw.toLowerCase() === 'indoor') locHtml = `<span class="loc-tag loc-indoor">Indoor</span>`;
+        else if (locRaw.toLowerCase() === 'outdoor') locHtml = `<span class="loc-tag loc-outdoor">Outdoor</span>`;
+        else if (locRaw) locHtml = esc(locRaw);
+
+        return `
+          <tr>
+            <td>${i + 1}</td>
+            <td><b>${esc(r.serial)}</b></td>
+            <td>${esc(r.itemCode)}</td>
+            <td>${esc(r.itemDesc)}</td>
+            <td>${esc(r.qty)}</td>
+            <td>${locHtml}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderSummaryTable() {
+      const tbody = document.getElementById('summaryTableBody');
+      const query = (document.getElementById('summaryFilterInput').value || '').trim().toLowerCase();
+
+      const map = new Map();
+
+      allSheetRows.forEach(r => {
+        const loc = String(r.location || '').trim().toLowerCase();
+        if (currentLocationFilter === 'Indoor' && loc !== 'indoor') return;
+        if (currentLocationFilter === 'Outdoor' && loc !== 'outdoor') return;
+        if (currentLocationFilter === 'BLANK' && loc !== '') return;
+
+        const code = String(r.itemCode || '').trim() || '(No Item Code)';
+        const desc = String(r.itemDesc || '').trim() || '(No Description)';
+        const qtyNum = parseFloat(String(r.qty || '0').replace(/[^0-9.-]/g, '')) || 0;
+
+        if (!map.has(code)) {
+          map.set(code, {
+            itemCode: code, itemDesc: desc,
+            indoorQty: 0, outdoorQty: 0, totalQty: 0, count: 0
+          });
+        }
+        const entry = map.get(code);
+        entry.count += 1;
+
+        if (loc === 'indoor') {
+          entry.indoorQty += qtyNum;
+          entry.totalQty += qtyNum;
+        } else if (loc === 'outdoor') {
+          entry.outdoorQty += qtyNum;
+          entry.totalQty += qtyNum;
+        }
+
+        if ((!entry.itemDesc || entry.itemDesc === '(No Description)') && desc) {
+          entry.itemDesc = desc;
+        }
+      });
+
+      let list = Array.from(map.values());
+      if (query) {
+        list = list.filter(x =>
+          x.itemCode.toLowerCase().includes(query) ||
+          x.itemDesc.toLowerCase().includes(query)
+        );
+      }
+      list.sort((a, b) => a.itemCode.localeCompare(b.itemCode));
+
+      const totalIndoor = list.reduce((s, x) => s + x.indoorQty, 0);
+      const totalOutdoor = list.reduce((s, x) => s + x.outdoorQty, 0);
+      const totalQtyAll = list.reduce((s, x) => s + x.totalQty, 0);
+      const totalCount = list.reduce((s, x) => s + x.count, 0);
+
+      lastSummaryList = list;
+      lastSummaryTotals = { indoor: totalIndoor, outdoor: totalOutdoor, total: totalQtyAll, count: totalCount };
+
+      document.getElementById('summaryTotalQty').innerText =
+        `Indoor: ${totalIndoor} | Outdoor: ${totalOutdoor} | Total: ${totalQtyAll}`;
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-msg">No summary data found</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map((x, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td><b>${esc(x.itemCode)}</b></td>
+          <td>${esc(x.itemDesc)}</td>
+          <td><span class="qty-indoor">${x.indoorQty}</span></td>
+          <td><span class="qty-outdoor">${x.outdoorQty}</span></td>
+          <td><span class="qty-total">${x.totalQty}</span></td>
+          <td>${x.count}</td>
+        </tr>
+      `).join('') + `
+        <tr class="total-row">
+          <td colspan="3" style="text-align:right;">Grand Total</td>
+          <td>${totalIndoor}</td>
+          <td>${totalOutdoor}</td>
+          <td>${totalQtyAll}</td>
+          <td>${totalCount}</td>
+        </tr>
+      `;
+    }
+
+    function printSummary() { window.print(); }
+
+    function downloadSummaryCSV() {
+      if (lastSummaryList.length === 0) { alert('No summary data to download'); return; }
+      const rows = [['#', 'Item Code', 'Material Description', 'Indoor Qty', 'Outdoor Qty', 'Total Qty', 'Machine Count']];
+      lastSummaryList.forEach((x, i) => {
+        rows.push([i + 1, x.itemCode, x.itemDesc, x.indoorQty, x.outdoorQty, x.totalQty, x.count]);
+      });
+      rows.push(['', '', 'Grand Total', lastSummaryTotals.indoor, lastSummaryTotals.outdoor, lastSummaryTotals.total, lastSummaryTotals.count]);
+
+      const csv = rows.map(r => r.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Item_Code_Summary_' + new Date().toISOString().slice(0, 10) + '.csv';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+    }
+
+    function downloadSummaryExcel() {
+      if (lastSummaryList.length === 0) { alert('No summary data to download'); return; }
+      const rowsHtml = lastSummaryList.map((x, i) => `
+        <tr>
+          <td>${i + 1}</td><td>${esc(x.itemCode)}</td><td>${esc(x.itemDesc)}</td>
+          <td style="text-align:right;">${x.indoorQty}</td>
+          <td style="text-align:right;">${x.outdoorQty}</td>
+          <td style="text-align:right;font-weight:bold;">${x.totalQty}</td>
+          <td style="text-align:right;">${x.count}</td>
+        </tr>`).join('');
+
+      const html = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office"
+            xmlns:x="urn:schemas-microsoft-com:office:excel"
+            xmlns="http://www.w3.org/TR/REC-html40">
+      <head><meta charset="utf-8" />
+        <style>
+          table { border-collapse: collapse; font-family: Segoe UI, Arial, sans-serif; font-size: 11pt; }
+          th, td { border: 1px solid #94a3b8; padding: 6px 10px; }
+          th { background: #1a73e8; color: #fff; font-weight: bold; }
+          .grand td { background: #e8f5e9; font-weight: bold; }
+        </style>
+      </head>
+      <body>
+        <h2>Bosch - Hitachi - Vlogis(Coimbatore) — Item Code Summary</h2>
+        <p>Generated: ${new Date().toLocaleString()}</p>
+        <table>
+          <thead><tr>
+            <th>#</th><th>Item Code</th><th>Material Description</th>
+            <th>Indoor Qty</th><th>Outdoor Qty</th><th>Total Qty</th><th>Machine Count</th>
+          </tr></thead>
+          <tbody>
+            ${rowsHtml}
+            <tr class="grand">
+              <td colspan="3" style="text-align:right;">Grand Total</td>
+              <td style="text-align:right;">${lastSummaryTotals.indoor}</td>
+              <td style="text-align:right;">${lastSummaryTotals.outdoor}</td>
+              <td style="text-align:right;">${lastSummaryTotals.total}</td>
+              <td style="text-align:right;">${lastSummaryTotals.count}</td>
+            </tr>
+          </tbody>
+        </table>
+      </body></html>`;
+
+      const blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Item_Code_Summary_' + new Date().toISOString().slice(0, 10) + '.xls';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+    }
+
+    // ==================== FAST SCANNER ====================
+    async function startScan() {
+      const qty = parseInt(document.getElementById('targetQty').value, 10);
+      if (!qty || qty < 1) { alert('Enter a valid Target Qty'); return; }
+
+      targetQty = qty;
+      scannedCount = 0;
+      scanning = true;
+      savedAlready = false;
+      scannedSet.clear();
+      scannedCodes = [];
+      lastDuplicateCode = '';
+      lastDuplicateTime = 0;
+
+      document.getElementById('setup').style.display = 'none';
+      document.getElementById('scannerLayout').style.display = 'flex';
+      document.getElementById('scanList').innerHTML = '';
+      document.getElementById('targetReachedBox').style.display = 'none';
+      document.getElementById('saveBtn').style.display = 'none';
+      document.getElementById('saveBtn').disabled = false;
+      document.getElementById('saveBtn').innerText = '💾 Save to Sheet';
+      document.getElementById('resetBtn').style.display = 'none';
+
+      const readerEl = document.getElementById('reader');
+      readerEl.className = '';
+      readerEl.innerHTML = '';
+
+      updateSummary();
+      updateCounter();
+      setStatus('Starting camera...');
+      loadSheetTotal();
+
+      // 1) Prefer native BarcodeDetector (fast hardware MLKit on Android)
+      if ('BarcodeDetector' in window) {
+        try {
+          nativeDetector = new BarcodeDetector({
+            formats: ['code_128', 'code_39', 'code_93', 'itf', 'ean_13', 'ean_8', 'upc_a', 'qr_code']
+          });
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+              facingMode: { ideal: 'environment' },
+              width: { ideal: 1920 },
+              height: { ideal: 1080 }
+            }
+          });
+          nativeStream = stream;
+
+          nativeVideo = document.createElement('video');
+          nativeVideo.setAttribute('playsinline', '');
+          nativeVideo.muted = true;
+          nativeVideo.srcObject = stream;
+          nativeVideo.style.width = '100%';
+          nativeVideo.style.display = 'block';
+          readerEl.appendChild(nativeVideo);
+
+          const guide = document.createElement('div');
+          guide.className = 'scan-line';
+          readerEl.appendChild(guide);
+
+          await nativeVideo.play();
+
+          // Continuous scan loop at ~30fps
+          const scanFrame = async () => {
+            if (!scanning || !nativeVideo || nativeVideo.readyState < 2) {
+              nativeLoopId = requestAnimationFrame(scanFrame);
+              return;
+            }
+            try {
+              const barcodes = await nativeDetector.detect(nativeVideo);
+              if (barcodes && barcodes.length > 0) {
+                for (const b of barcodes) {
+                  if (b.rawValue) {
+                    onScanSuccess(b.rawValue);
+                  }
+                }
+              }
+            } catch (e) { /* ignore frame errors */ }
+            if (scanning) nativeLoopId = requestAnimationFrame(scanFrame);
+          };
+          scanFrame();
+
+          setStatus('Point camera at barcode (fast native scan)...');
+          return;
+        } catch (err) {
+          console.warn('Native BarcodeDetector failed, falling back:', err);
+        }
+      }
+
+      // 2) Fallback: html5-qrcode with full-frame scan + high fps
+      scanner = new Html5QrcodeScanner('reader', {
+        fps: 30,
+        qrbox: undefined, // full-frame scan so wide Code128 fits
+        aspectRatio: 1.777,
+        rememberLastUsedCamera: true,
+        formatsToSupport: [
+          Html5QrcodeSupportedFormats.CODE_128,
+          Html5QrcodeSupportedFormats.CODE_39,
+          Html5QrcodeSupportedFormats.CODE_93,
+          Html5QrcodeSupportedFormats.ITF,
+          Html5QrcodeSupportedFormats.EAN_13,
+          Html5QrcodeSupportedFormats.EAN_8,
+          Html5QrcodeSupportedFormats.UPC_A,
+          Html5QrcodeSupportedFormats.QR_CODE
+        ],
+        experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+      }, false);
+
+      scanner.render(onScanSuccess, () => {});
+      setStatus('Point camera at barcode...');
+    }
+
+    function handleManualEntry() {
+      const inp = document.getElementById('manualInput');
+      const val = (inp.value || '').trim();
+      if (!val) return;
+      if (!scanning) { alert('Start a scan first'); return; }
+      onScanSuccess(val);
+      inp.value = '';
+    }
+
+    function onScanSuccess(decodedText) {
+      if (!scanning || scannedCount >= targetQty) return;
+
+      const code = String(decodedText || '').trim();
+      if (!code) return;
+
+      if (scannedSet.has(code)) {
+        const now = Date.now();
+        if (code !== lastDuplicateCode || now - lastDuplicateTime > 2000) {
+          lastDuplicateCode = code;
+          lastDuplicateTime = now;
+          alert('Scanned code is already available!\nCode: ' + code);
+          setStatus('Duplicate skipped: ' + code);
+        }
+        return;
+      }
+
+      scannedSet.add(code);
+      scannedCodes.push(code);
+      scannedCount++;
+
+      addListItem(scannedCount, code);
+      updateSummary();
+      updateCounter();
+
+      if (scannedCount >= targetQty) {
+        scanning = false;
+        stopCameraOnly();
+
+        document.getElementById('targetReachedBox').style.display = 'block';
+        document.getElementById('saveBtn').style.display = 'block';
+        document.getElementById('resetBtn').style.display = 'block';
+        setStatus('Target Qty (' + targetQty + ') reached! Click "Save to Sheet".');
+
+        document.getElementById('saveBtn').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    function stopCameraOnly() {
+      // Stop native stream
+      if (nativeLoopId) { cancelAnimationFrame(nativeLoopId); nativeLoopId = null; }
+      if (nativeStream) {
+        nativeStream.getTracks().forEach(t => t.stop());
+        nativeStream = null;
+      }
+      if (nativeVideo) { nativeVideo.srcObject = null; nativeVideo = null; }
+      nativeDetector = null;
+
+      // Stop html5-qrcode
+      if (scanner) {
+        scanner.clear().catch(() => {});
+        scanner = null;
+      }
+
+      const reader = document.getElementById('reader');
+      if (reader) {
+        reader.className = 'stopped';
+        reader.innerHTML = '✅ Target Qty Reached';
+      }
+    }
+
+    function addListItem(index, code) {
+      const list = document.getElementById('scanList');
+      const div = document.createElement('div');
+      div.className = 'item';
+      div.innerHTML = `<span class="code-text">#${index} ${esc(code)}</span><span class="pending" id="st-${index}">pending</span>`;
+      list.appendChild(div);
+      list.scrollTop = list.scrollHeight;
+    }
+
+    function updateSummary() {
+      document.getElementById('sumTarget').innerText = targetQty;
+      document.getElementById('sumScanned').innerText = scannedCount;
+      document.getElementById('sumRemaining').innerText = Math.max(0, targetQty - scannedCount);
+    }
+
+    function updateCounter() {
+      document.getElementById('counter').innerText = `📦 Scanned ${scannedCount} / ${targetQty}`;
+    }
+
+    function saveToSheet() {
+      if (savedAlready) return;
+      if (scannedCodes.length === 0) { alert('No scanned codes to save'); return; }
+
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true;
+      btn.innerText = '⏳ Saving...';
+      setStatus('Saving ' + scannedCodes.length + ' codes to Google Sheet...');
+
+      fetchJson(APPS_SCRIPT_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        body: JSON.stringify({ action: 'saveBatch', codes: scannedCodes }),
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+      })
+      .then(res => {
+        if (!res.ok) throw new Error(res.error || 'Save failed');
+
+        savedAlready = true;
+        const skippedSet = new Set(res.skipped || []);
+        scannedCodes.forEach((code, idx) => {
+          const el = document.getElementById('st-' + (idx + 1));
+          if (!el) return;
+          if (skippedSet.has(code)) {
+            el.className = 'err';
+            el.innerText = '✗ Already in sheet';
+          } else {
+            el.className = 'ok';
+            el.innerText = '✓ Saved';
+          }
+        });
+
+        btn.innerText = 'Saved ✓';
+        setStatus(`Saved ${res.savedCount} code(s). Skipped ${res.skippedCount} duplicate(s).`);
+        loadSheetTotal();
+        loadSheetData();
+      })
+      .catch(err => {
+        setStatus('Save error: ' + err.message);
+        btn.innerText = '💾 Save to Sheet';
+        btn.disabled = false;
+      });
+    }
+
+    function resetScan() {
+      stopCameraOnly();
+      document.getElementById('scannerLayout').style.display = 'none';
+      document.getElementById('setup').style.display = 'block';
+      setStatus('');
+    }
+
+    function setStatus(m) { document.getElementById('status').innerText = m; }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c =>
+        ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    loadSheetTotal();
+    loadSheetData();
+  </script>
+</body>
+</html>
